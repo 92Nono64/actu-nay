@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Portail Pays de Nay</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2913/2913520.png">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2913/2913520.png">
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;       /* Bleu Royal */
+            --secondary: #1e293b;     /* Bleu Nuit */
+            --accent: #f59e0b;        /* Orange */
+            --bg: #f1f5f9;            /* Gris fond */
+            --card-bg: #ffffff;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); margin: 0; color: #333; padding-bottom: 80px; }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; 
+            padding: 30px 20px 60px 20px;
+            text-align: center;
+            border-radius: 0 0 30px 30px; 
+            box-shadow: var(--shadow); 
+            position: relative;
+            z-index: 1;
+        }
+        h1 { margin: 0; font-size: 2rem; letter-spacing: -0.5px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .header-icon { width: 40px; height: 40px; filter: brightness(0) invert(1); }
+
+        /* NAVIGATION ONGLETS FLOTTANTS */
+        .nav-container {
+            display: flex; justify-content: center; gap: 10px; margin-top: -25px; 
+            padding: 0 10px; flex-wrap: wrap; position: relative; z-index: 50;
+        }
+        .nav-tab {
+            background: white; border: none; padding: 12px 20px; border-radius: 50px;
+            font-size: 0.95rem; font-weight: 700; color: #64748b;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15); cursor: pointer; transition: 0.3s;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .nav-tab.active { background: var(--accent); color: white; transform: translateY(-2px); box-shadow: 0 6px 12px rgba(245, 158, 11, 0.3); }
+        .nav-tab:hover:not(.active) { background: #f8fafc; color: var(--primary); }
+
+        /* BOUTON REFRESH FLOTTANT */
+        .refresh-fab {
+            position: fixed; bottom: 20px; right: 20px;
+            background: var(--secondary); color: white;
+            width: 50px; height: 50px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer;
+            border: none; z-index: 1000; transition: transform 0.2s;
+        }
+        .refresh-fab:active { transform: scale(0.9); }
+        .spin { animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* CONTENU */
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 15px; position: relative; z-index: 5; }
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .split-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .split-layout { grid-template-columns: 1fr; } }
+        .card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
+        
+        .section-header { 
+            display: flex; align-items: center; gap: 10px; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0;
+            color: var(--secondary); font-size: 1.2rem; font-weight: bold;
+        }
+
+        /* METEO & SELECTEUR */
+        .weather-banner {
+            background: white; border-radius: var(--radius); padding: 15px; margin-bottom: 20px;
+            box-shadow: var(--shadow); border-left: 5px solid var(--primary);
+        }
+        .weather-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; text-align: center; }
+        .weather-day div:first-child { font-size: 0.8rem; font-weight: bold; color: #64748b; text-transform: uppercase; }
+        .weather-day i { font-size: 1.5rem; margin: 5px 0; display: block; }
+        
+        select.modern-select {
+            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+            font-size: 1rem; margin-bottom: 20px; font-weight: 600; cursor: pointer; background: white;
+        }
+
+        /* --- CATEGORIES ASSOCIATIONS (GRILLE) --- */
+        .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .cat-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px;
+            text-align: center; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .cat-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+        .cat-icon { font-size: 1.8rem; margin-bottom: 8px; display: block; }
+        .cat-title { font-size: 0.9rem; font-weight: bold; color: #333; }
+
+        /* LISTE ASSOCIATIONS */
+        .asso-list-container { display: none; } /* Caché par défaut */
+        .asso-list-container.visible { display: block; animation: fadeIn 0.3s; }
+        
+        .btn-back { 
+            background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 20px; 
+            font-weight: bold; color: #475569; margin-bottom: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+        }
+        
+        .asso-item { background: white; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+        .asso-header { padding: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: white; }
+        .asso-header:hover { background: #f8fafc; }
+        .asso-body { display: none; padding: 15px; background: #f1f5f9; border-top: 1px solid #e2e8f0; }
+        .asso-body.open { display: block; }
+        
+        .btn-contact { display: inline-flex; align-items: center; gap: 5px; padding: 8px 15px; border-radius: 6px; text-decoration: none; font-size: 0.9rem; font-weight: bold; margin-right: 10px; margin-top: 5px; }
+        .btn-tel { background: #10b981; color: white; }
+        .btn-email { background: #3b82f6; color: white; }
+
+        /* URGENCES & NEWS ITEMS */
+        .emergency-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; align-items: center; }
+        .emergency-num { font-weight: 900; color: #e11d48; font-size: 1.2rem; }
+        .news-item { border-bottom: 1px solid #eee; padding: 10px 0; }
+        .news-item:last-child { border: none; }
+        .news-date { font-size: 0.75rem; color: #666; display: block; margin-bottom: 4px; }
+        .news-link { text-decoration: none; color: #333; font-weight: 600; font-size: 0.95rem; }
+        .news-link:hover { color: var(--primary); }
+
+        /* FOOTER */
+        footer {
+            text-align: center; margin-top: 40px; padding: 20px; 
+            font-size: 0.85rem; color: #64748b; border-top: 1px solid #e2e8f0;
+            background: #fff;
+        }
+        footer a { color: var(--primary); text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>
+        <img src="https://cdn-icons-png.flaticon.com/512/2913/2913520.png" class="header-icon" alt="Montagne">
+        Pays de Nay
+    </h1>
+    <div style="opacity:0.9;">Vivre, Bouger, Sortir (64)</div>
+</header>
+
+<div class="nav-container">
+    <button class="nav-tab active" onclick="switchTab('home')"><i class="fas fa-newspaper"></i> <span>Actualités</span></button>
+    <button class="nav-tab" onclick="switchTab('sport-asso')"><i class="fas fa-users"></i> <span>Associations</span></button>
+    <button class="nav-tab" onclick="switchTab('pratique')"><i class="fas fa-store"></i> <span>Vie Pratique</span></button>
+</div>
+
+<button class="refresh-fab" onclick="refreshData()" title="Actualiser"><i class="fas fa-sync-alt" id="refresh-icon"></i></button>
+
+<div class="container">
+
+    <div id="tab-home" class="tab-content active">
+        <div class="weather-banner">
+            <div style="margin-bottom:10px; font-weight:bold; color:var(--primary);">🌤️ Météo Pays de Nay (5 Jours)</div>
+            <div class="weather-grid">
+                <div class="weather-day"><div>AUJ</div><i class="fas fa-sun" style="color:#f59e0b;"></i><span>17°</span></div>
+                <div class="weather-day"><div>MER</div><i class="fas fa-cloud" style="color:#94a3b8;"></i><span>15°</span></div>
+                <div class="weather-day"><div>JEU</div><i class="fas fa-cloud-rain" style="color:#3b82f6;"></i><span>14°</span></div>
+                <div class="weather-day"><div>VEN</div><i class="fas fa-snowflake" style="color:#0ea5e9;"></i><span>11°</span></div>
+                <div class="weather-day"><div>SAM</div><i class="fas fa-cloud-sun" style="color:#f59e0b;"></i><span>12°</span></div>
+            </div>
+        </div>
+
+        <div class="split-layout">
+            <div class="card">
+                <div class="section-header">📍 Actualité Locale</div>
+                <select id="commune-select" class="modern-select" onchange="initLocalNews()">
+                    <option value="general" selected>Choisir une commune...</option>
+                    <optgroup label="Ville Centre"><option value="Nay">Nay</option></optgroup>
+                    <optgroup label="Les 29 Communes">
+                        <option value="Angaïs">Angaïs</option><option value="Arbéost">Arbéost</option>
+                        <option value="Arros-de-Nay">Arros-de-Nay</option><option value="Arthez-d'Asson">Arthez-d'Asson</option>
+                        <option value="Assat">Assat</option><option value="Asson">Asson</option>
+                        <option value="Baliros">Baliros</option><option value="Baudreix">Baudreix</option>
+                        <option value="Bénéjacq">Bénéjacq</option><option value="Beuste">Beuste</option>
+                        <option value="Boeil-Bezing">Boeil-Bezing</option>
+                        <option value="Bordères">Bordères</option><option value="Bordes">Bordes</option>
+                        <option value="Bourdettes">Bourdettes</option><option value="Bruges-Capbis-Mifaget">Bruges-Capbis-Mifaget</option>
+                        <option value="Coarraze">Coarraze</option><option value="Ferrières">Ferrières</option>
+                        <option value="Haut-de-Bosdarros">Haut-de-Bosdarros</option><option value="Igon">Igon</option>
+                        <option value="Labatmale">Labatmale</option><option value="Lagos">Lagos</option>
+                        <option value="Lestelle-Bétharram">Lestelle-Bétharram</option><option value="Mirepeix">Mirepeix</option>
+                        <option value="Montaut">Montaut</option><option value="Narcastet">Narcastet</option>
+                        <option value="Pardies-Piétat">Pardies-Piétat</option><option value="Saint-Abit">Saint-Abit</option>
+                        <option value="Saint-Vincent">Saint-Vincent</option>
+                    </optgroup>
+                </select>
+                <div id="news-output">
+                    <div style="background:#eff6ff; padding:15px; border-radius:8px; margin-bottom:10px;">
+                        <span style="background:#2563eb; color:white; font-size:0.7rem; padding:2px 6px; border-radius:4px;">INFO</span>
+                        <h4 style="margin:5px 0;">Actualités Locales</h4>
+                        <p style="font-size:0.9rem; margin:0;">Sélectionnez votre commune pour voir les actus.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-header">🌍 France & Monde</div>
+                <div id="national-news" style="font-size:0.9rem;">Chargement...</div>
+                <a href="https://www.france24.com/fr/" target="_blank" style="display:block; text-align:center; margin-top:15px; font-size:0.8rem; color:#666;">Source: France24</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-sport-asso" class="tab-content">
+        <div class="split-layout">
+            <div class="card">
+                <div class="section-header" style="color:var(--primary);"><i class="fas fa-trophy"></i> Sport Local (Actus)</div>
+                <div style="font-size:0.8rem; color:#666; margin-bottom:10px; font-style:italic;">
+                    Athlé, Trail, VTT, Cyclo, Rugby, Chasse, Pêche...
+                </div>
+                <div id="local-sport-feed">
+                    <div id="dynamic-local-sport">Chargement actus clubs...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-header"><i class="fas fa-users"></i> Annuaire Assos</div>
+                
+                <div id="cat-view">
+                    <p style="text-align:center; color:#666; margin-bottom:15px;">Sélectionnez une catégorie :</p>
+                    <div class="cat-grid">
+                        <div class="cat-card" onclick="openCategory('Sport')">
+                            <span class="cat-icon">⚽</span>
+                            <span class="cat-title">Sport</span>
+                        </div>
+                        <div class="cat-card" onclick="openCategory('Culture')">
+                            <span class="cat-icon">🎨</span>
+                            <span class="cat-title">Culture</span>
+                        </div>
+                        <div class="cat-card" onclick="openCategory('Bien-être')">
+                            <span class="cat-icon">🧘</span>
+                            <span class="cat-title">Bien-être</span>
+                        </div>
+                        <div class="cat-card" onclick="openCategory('Solidarité')">
+                            <span class="cat-icon">❤️</span>
+                            <span class="cat-title">Solidarité</span>
+                        </div>
+                        <div class="cat-card" onclick="openCategory('Divers')">
+                            <span class="cat-icon">🎓</span>
+                            <span class="cat-title">Divers</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="list-view" class="asso-list-container">
+                    <button class="btn-back" onclick="resetCategories()"><i class="fas fa-arrow-left"></i> Retour catégories</button>
+                    <h4 id="cat-title-display" style="margin:0 0 15px 0; color:var(--primary);">Résultats :</h4>
+                    <div id="asso-result"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-pratique" class="tab-content">
+        <div class="split-layout">
+            <div class="card">
+                <div class="section-header" style="color:#d97706;"><i class="fas fa-store"></i> Commerces & Services</div>
+                
+                <label style="font-weight:bold; display:block; margin-bottom:5px;">1. Quoi ?</label>
+                <select id="place-type" class="modern-select">
+                    <option value="Restaurant">Restaurant</option><option value="Boulangerie">Boulangerie</option>
+                    <option value="Pharmacie">Pharmacie</option><option value="Supermarché">Supermarché</option>
+                    <option value="Coiffeur">Coiffeur</option><option value="Banque">Banque</option>
+                </select>
+                
+                <label style="font-weight:bold; display:block; margin-bottom:5px;">2. Où ?</label>
+                <select id="place-city" class="modern-select">
+                    <option value="Nay">Nay</option><option value="Angaïs">Angaïs</option><option value="Arbéost">Arbéost</option>
+                    <option value="Arros-de-Nay">Arros-de-Nay</option><option value="Arthez-d'Asson">Arthez-d'Asson</option>
+                    <option value="Assat">Assat</option><option value="Asson">Asson</option>
+                    <option value="Baliros">Baliros</option><option value="Bénéjacq">Bénéjacq</option>
+                    <option value="Beuste">Beuste</option><option value="Boeil-Bezing">Boeil-Bezing</option>
+                    <option value="Bordères">Bordères</option><option value="Bordes">Bordes</option>
+                    <option value="Bourdettes">Bourdettes</option><option value="Bruges-Capbis-Mifaget">Bruges-Capbis-Mifaget</option>
+                    <option value="Coarraze">Coarraze</option><option value="Ferrières">Ferrières</option>
+                    <option value="Haut-de-Bosdarros">Haut-de-Bosdarros</option><option value="Igon">Igon</option>
+                    <option value="Labatmale">Labatmale</option><option value="Lagos">Lagos</option>
+                    <option value="Lestelle-Bétharram">Lestelle-Bétharram</option><option value="Mirepeix">Mirepeix</option>
+                    <option value="Montaut">Montaut</option><option value="Narcastet">Narcastet</option>
+                    <option value="Pardies-Piétat">Pardies-Piétat</option><option value="Saint-Abit">Saint-Abit</option>
+                    <option value="Saint-Vincent">Saint-Vincent</option>
+                </select>
+                
+                <button onclick="findPlaces()" class="nav-tab active" style="width:100%; justify-content:center; margin-top:10px;">Voir Adresses & Horaires</button>
+                <div id="places-result" style="margin-top:15px;"></div>
+            </div>
+
+            <div class="card">
+                <div class="section-header" style="color:#e11d48;"><i class="fas fa-ambulance"></i> Urgences</div>
+                <div class="emergency-row"><span>🚒 Pompiers</span> <span class="emergency-num">18</span></div>
+                <div class="emergency-row"><span>🚑 SAMU</span> <span class="emergency-num">15</span></div>
+                <div class="emergency-row"><span>👮 Gendarmerie</span> <span class="emergency-num">17</span></div>
+                <div class="emergency-row"><span>⚡ Enedis (Élec)</span> <strong>09 72 67 50 64</strong></div>
+                <div class="emergency-row"><span>🔥 GRDF (Gaz)</span> <strong>0 800 47 33 33</strong></div>
+                <div class="emergency-row"><span>💊 Pharmacie</span> <strong>3237</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Site non officiel d'information locale - Données à titre indicatif</p>
+        <p>Contact : <a href="mailto:u1631231011@gmail.com">u1631231011@gmail.com</a></p>
+    </footer>
+
+</div>
+
+<script>
+    // --- PWA ---
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js'); });
+    }
+
+    // --- NAVIGATION ---
+    function switchTab(id) {
+        document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(e => e.classList.remove('active'));
+        document.getElementById('tab-'+id).classList.add('active');
+        const idx = ['home', 'sport-asso', 'pratique'].indexOf(id);
+        if(idx >=0) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+    }
+
+    function refreshData() {
+        const icon = document.getElementById('refresh-icon');
+        icon.classList.add('spin');
+        loadRSS('https://www.france24.com/fr/france/rss', 'national-news');
+        fetchLocalSport();
+        initLocalNews();
+        setTimeout(() => icon.classList.remove('spin'), 1000);
+    }
+
+    // --- LOGIQUE ACTUALITÉS ROBUSTE ---
+    async function initLocalNews() {
+        const city = document.getElementById('commune-select').value;
+        const container = document.getElementById('news-output');
+        
+        if(city === 'general') {
+            container.innerHTML = `
+            <div style="background:#eff6ff; padding:15px; border-radius:8px; margin-bottom:10px;">
+                <span style="background:#2563eb; color:white; font-size:0.7rem; padding:2px 6px; border-radius:4px;">INFO</span>
+                <h4 style="margin:5px 0;">Actualités Locales</h4>
+                <p style="font-size:0.9rem; margin:0;">Sélectionnez une commune ci-dessus pour cibler les infos.</p>
+            </div>`;
+            return;
+        }
+        
+        container.innerHTML = '<div style="text-align:center; padding:20px; color:#666;">🔄 Recherche en cours...</div>';
+
+        // 1. Tenter la ville spécifique
+        let success = await fetchNewsAndDisplay(city, container, true);
+        
+        // 2. Si échec, on force le Pays de Nay
+        if (!success) {
+            container.innerHTML = `<div style="padding:10px; background:#fff7ed; color:#c2410c; margin-bottom:10px; border-radius:6px; font-size:0.85rem;">ℹ️ Aucune info récente spécifique pour <strong>${city}</strong>. Voici les actualités du secteur :</div>`;
+            await fetchNewsAndDisplay("Pays de Nay", container, false);
+        }
+    }
+
+    async function fetchNewsAndDisplay(query, container, clear) {
+        const searchTerm = query === "Pays de Nay" ? "Pays de Nay" : `${query} 64`;
+        const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(searchTerm)}&hl=fr-FR&gl=FR&ceid=FR:fr`;
+        const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+        
+        try {
+            const res = await fetch(api);
+            const data = await res.json();
+            
+            if (data.status === 'ok' && data.items && data.items.length > 0) {
+                if(clear) container.innerHTML = '';
+                let html = '';
+                data.items.slice(0, 5).forEach(i => {
+                    let cleanTitle = i.title.split(' - ')[0];
+                    let date = new Date(i.pubDate).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+                    html += `
+                    <div class="news-item">
+                        <span class="news-date">${date} • Source : Google News</span>
+                        <a href="${i.link}" target="_blank" class="news-link">${cleanTitle}</a>
+                    </div>`;
+                });
+                container.innerHTML += html;
+                return true; 
+            }
+        } catch(e) { console.log("Erreur API News", e); }
+        return false;
+    }
+
+    // --- ANNUAIRE ET LOGIQUE CATEGORIES ---
+    const assos = [
+        {n:"USCN Rugby", c:"Sport", l:"Nay", p:"P. DESPAGNET", t:"09 64 27 27 90", e:"uscn.rugby@orange.fr"},
+        {n:"Cercle Cyclo Nayais", c:"Sport", l:"Nay", p:"M. NOIROT", t:"06 59 60 73 20", e:"cercle.cyclo.nayais@gmail.com"},
+        {n:"La Tribu 64", c:"Sport", l:"Bordes", p:"C. LARROUQUET", t:"06 18 80 50 78", e:"contact@latribu64.fr"},
+        {n:"Assoc Laclay Yoga", c:"Bien-être", l:"Nay", p:"C. CONSTANT", t:"06 07 69 69 63", e:"assolaclay@gmail.com"},
+        {n:"École Musique (EMPN)", c:"Culture", l:"Coarraze", p:"M. DE PRIESTER", t:"05 59 77 01 19", e:"empn@gmx.fr"},
+        {n:"Secours Catholique", c:"Solidarité", l:"Nay", p:"B. DELPECHE", t:"05 59 13 46 37", e:"secours.catholique.nay@gmail.com"},
+        {n:"Nayart (Minoterie)", c:"Culture", l:"Nay", p:"L. SIMONET", t:"06 29 54 03 50", e:"info@nayart.com"},
+        {n:"Reiki-Relax", c:"Bien-être", l:"Nay", p:"A. GARRIDO", t:"06 77 00 64 30", e:"reikirelax@sfr.fr"},
+        {n:"Ski Club Nayais", c:"Sport", l:"Nay", p:"P. PECAULT", t:"06 70 27 82 92", e:"philippe.pecault@skiclubnayais.com"},
+        {n:"Judo Club", c:"Sport", l:"Montaut", p:"S. JUNQUA", t:"06 64 76 26 91", e:"jccn64800@gmail.com"},
+        {n:"Nay FC", c:"Sport", l:"Nay", p:"P. PAGES", t:"06 01 13 86 75", e:"548286@lfaquitaine.fr"},
+        {n:"Festiv'Arts", c:"Culture", l:"Arros", p:"M. GRASSL", t:"06 52 24 74 20", e:"terranay@gmail.com"},
+        {n:"Maison St Joseph", c:"Divers", l:"Nay", p:"A. GUINAUDEAU", t:"05 59 61 06 79", e:"contact@association-saint-joseph.fr"},
+        {n:"Nay la Dynamique", c:"Divers", l:"Nay", p:"T. DECORTE", t:"06 45 14 70 76", e:""}
+    ];
+
+    // FONCTION POUR OUVRIR UNE CATEGORIE
+    function openCategory(catName) {
+        // Cacher la grille, montrer la liste
+        document.getElementById('cat-view').style.display = 'none';
+        document.getElementById('list-view').classList.add('visible');
+        
+        // Mettre à jour le titre
+        document.getElementById('cat-title-display').innerText = `Catégorie : ${catName}`;
+        
+        // Filtrer et afficher
+        const list = assos.filter(a => a.c === catName);
+        renderAssos(list);
+    }
+
+    // FONCTION RETOUR
+    function resetCategories() {
+        document.getElementById('list-view').classList.remove('visible');
+        document.getElementById('cat-view').style.display = 'block';
+    }
+
+    function renderAssos(list) {
+        const div = document.getElementById('asso-result');
+        if(list.length === 0) { div.innerHTML = '<div style="padding:15px; text-align:center;">Aucun résultat.</div>'; return; }
+        let html = '';
+        list.forEach((a, i) => {
+            html += `
+            <div class="asso-item">
+                <div class="asso-header" onclick="toggleAsso(${i})">
+                    <div>
+                        <div style="font-weight:bold; color:#334155;">${a.n}</div>
+                        <div style="font-size:0.8rem; color:#666;">${a.c} • ${a.l}</div>
+                    </div>
+                    <i class="fas fa-chevron-down" style="color:#cbd5e1;"></i>
+                </div>
+                <div id="asso-body-${i}" class="asso-body">
+                    <div style="margin-bottom:8px;"><strong>Responsable :</strong> ${a.p}</div>
+                    ${a.t ? `<a href="tel:${a.t}" class="btn-contact btn-tel"><i class="fas fa-phone"></i> Appeler</a>` : ''}
+                    ${a.e ? `<a href="mailto:${a.e}" class="btn-contact btn-email"><i class="fas fa-envelope"></i> Email</a>` : ''}
+                </div>
+            </div>`;
+        });
+        div.innerHTML = html;
+    }
+
+    function toggleAsso(i) {
+        const el = document.getElementById(`asso-body-${i}`);
+        document.querySelectorAll('.asso-body').forEach(b => { if(b!==el) b.classList.remove('open'); });
+        el.classList.toggle('open');
+    }
+
+    // --- COMMERCES & RSS ---
+    function findPlaces() {
+        const t = document.getElementById('place-type').value;
+        const c = document.getElementById('place-city').value;
+        const url = `https://www.google.com/maps/search/${encodeURIComponent(t)}+${encodeURIComponent(c)}`;
+        document.getElementById('places-result').innerHTML = `
+        <div style="background:#f0f9ff; padding:15px; border-radius:8px; text-align:center;">
+            <p style="margin:0 0 10px 0; font-size:0.9rem;">Résultats pour <strong>${t}</strong> à <strong>${c}</strong> :</p>
+            <a href="${url}" target="_blank" class="nav-tab active" style="width:100%; justify-content:center; text-decoration:none;"><i class="fas fa-map-marker-alt"></i> Voir liste & Horaires (Google Maps)</a></div>`;
+    }
+
+    async function loadRSS(url, id) {
+        try {
+            const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`);
+            const data = await res.json();
+            if(data.items){
+                let html = '';
+                data.items.slice(0, 4).forEach(i => {
+                    html += `<div style="border-bottom:1px solid #eee; padding:10px 0;"><a href="${i.link}" target="_blank" style="text-decoration:none; color:#333; font-weight:500; font-size:0.95rem;">${i.title}</a></div>`;
+                });
+                document.getElementById(id).innerHTML = html;
+            }
+        } catch(e) { document.getElementById(id).innerHTML = "Flux indisponible."; }
+    }
+    
+    // --- SPORT LOCAL ETENDU ---
+    async function fetchLocalSport() {
+        const sports = "Athlétisme OR Trail OR Running OR Équitation OR VTT OR Cyclotourisme OR Cyclosportive OR Triathlon OR Chasse OR Pêche OR Rugby OR USCN";
+        const location = "(Nay OR Béarn OR Pau)"; 
+        const rssUrl = `https://news.google.com/rss/search?q=(${sports}) AND ${location}&hl=fr-FR&gl=FR&ceid=FR:fr`;
+        const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+
+        try {
+            const res = await fetch(api);
+            const data = await res.json();
+            if(data.items && data.items.length > 0) {
+                let html = '';
+                data.items.slice(0, 6).forEach(i => { 
+                    let d = new Date(i.pubDate).toLocaleDateString('fr-FR', {day:'numeric', month:'numeric'});
+                    html += `<div class="news-item"><span class="news-date">${d}</span><a href="${i.link}" target="_blank" class="news-link">${i.title}</a></div>`; 
+                });
+                document.getElementById('dynamic-local-sport').innerHTML = html;
+            } else { 
+                document.getElementById('dynamic-local-sport').innerHTML = '<small>Pas d\'actu récente. Voir les sites des clubs.</small>'; 
+            }
+        } catch(e) { 
+            document.getElementById('dynamic-local-sport').innerHTML = '<small>Chargement en cours...</small>'; 
+        }
+    }
+
+    // INIT AU CHARGEMENT
+    loadRSS('https://www.france24.com/fr/france/rss', 'national-news');
+    fetchLocalSport();
+    
+    // On lance une recherche par défaut sur "Pays de Nay" pour ne pas laisser vide
+    fetchNewsAndDisplay("Pays de Nay", document.getElementById('news-output'), true);
+
+</script>
+</body>
+</html>
